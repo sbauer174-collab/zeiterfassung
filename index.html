@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zeiterfassung</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      color: #1e293b;
+      margin-bottom: 0.25rem;
+    }
+
+    .date {
+      font-size: 0.9rem;
+      color: #64748b;
+      margin-bottom: 1.5rem;
+    }
+
+    /* --- Tracker Card --- */
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      margin-bottom: 1rem;
+    }
+
+    .timer {
+      font-size: 2.8rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.25rem;
+    }
+
+    .status {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-bottom: 1.25rem;
+      min-height: 1.2em;
+    }
+
+    .status.active { color: #16a34a; font-weight: 600; }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #334155;
+      margin-bottom: 1rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus { border-color: #6366f1; }
+
+    button.main-btn {
+      width: 100%;
+      padding: 0.85rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button.main-btn:active { transform: scale(0.98); }
+
+    button.main-btn.start {
+      background: #22c55e;
+      color: white;
+    }
+
+    button.main-btn.stop {
+      background: #ef4444;
+      color: white;
+    }
+
+    /* --- Summary --- */
+    .summary {
+      background: white;
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .summary .label { font-size: 0.85rem; color: #64748b; }
+    .summary .total { font-size: 1.3rem; font-weight: 700; color: #0f172a; }
+
+    /* --- Entry List --- */
+    .entries-header {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      margin-bottom: 0.5rem;
+      padding: 0 0.25rem;
+    }
+
+    .entry {
+      background: white;
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .entry-time {
+      font-size: 0.85rem;
+      color: #475569;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .entry-duration {
+      font-weight: 700;
+      color: #1e293b;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .entry-note {
+      font-size: 0.85rem;
+      color: #64748b;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .entry-delete {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #cbd5e1;
+      font-size: 1.1rem;
+      padding: 0.1rem 0.3rem;
+      border-radius: 4px;
+      transition: color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .entry-delete:hover { color: #ef4444; }
+
+    .empty {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      padding: 1.5rem 0;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>Zeiterfassung</h1>
+  <div class="date" id="dateDisplay"></div>
+
+  <!-- Tracker Card -->
+  <div class="card">
+    <div class="timer" id="timer">00:00:00</div>
+    <div class="status" id="status">Bereit</div>
+    <input type="text" id="noteInput" placeholder="Notiz (optional)" maxlength="80" />
+    <button class="main-btn start" id="mainBtn" onclick="toggleTracking()">
+      ▶ Arbeit starten
+    </button>
+  </div>
+
+  <!-- Daily total -->
+  <div class="summary">
+    <span class="label">Gesamt heute</span>
+    <span class="total" id="totalDisplay">0,00 h</span>
+  </div>
+
+  <!-- Entry list -->
+  <div class="entries-header">Einträge</div>
+  <div id="entryList">
+    <div class="empty" id="emptyHint">Noch keine Einträge</div>
+  </div>
+</div>
+
+<script>
+  // ── State ────────────────────────────────────────────────────────────────
+  let tracking = false;
+  let startTime = null;
+  let timerInterval = null;
+  const STORAGE_KEY = 'zeiterfassung_v1';
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+  document.getElementById('dateDisplay').textContent = formatDate(new Date());
+  renderAll();
+
+  // ── Toggle start/stop ────────────────────────────────────────────────────
+  function toggleTracking() {
+    if (!tracking) {
+      startTime = new Date();
+      tracking = true;
+      timerInterval = setInterval(updateTimer, 500);
+      setUI(true);
+    } else {
+      clearInterval(timerInterval);
+      const endTime = new Date();
+      saveEntry(startTime, endTime);
+      tracking = false;
+      startTime = null;
+      setUI(false);
+      document.getElementById('timer').textContent = '00:00:00';
+      document.getElementById('noteInput').value = '';
+    }
+  }
+
+  function setUI(isRunning) {
+    const btn = document.getElementById('mainBtn');
+    const status = document.getElementById('status');
+    if (isRunning) {
+      btn.textContent = '⏹ Arbeit beenden';
+      btn.className = 'main-btn stop';
+      status.textContent = 'Arbeit läuft seit ' + formatTime(startTime);
+      status.className = 'status active';
+    } else {
+      btn.textContent = '▶ Arbeit starten';
+      btn.className = 'main-btn start';
+      status.textContent = 'Bereit';
+      status.className = 'status';
+    }
+  }
+
+  // ── Timer display ────────────────────────────────────────────────────────
+  function updateTimer() {
+    const elapsed = new Date() - startTime;
+    document.getElementById('timer').textContent = formatElapsed(elapsed);
+  }
+
+  function formatElapsed(ms) {
+    const s = Math.floor(ms / 1000);
+    const h = Math.floor(s / 3600).toString().padStart(2, '0');
+    const m = Math.floor((s % 3600) / 60).toString().padStart(2, '0');
+    const sec = (s % 60).toString().padStart(2, '0');
+    return `${h}:${m}:${sec}`;
+  }
+
+  // ── Rounding to quarter hours ─────────────────────────────────────────────
+  function roundToQuarter(minutes) {
+    return Math.round(minutes / 15) * 15;
+  }
+
+  function calcDuration(start, end) {
+    const rawMinutes = (end - start) / 60000;
+    return roundToQuarter(rawMinutes);
+  }
+
+  // ── Storage ───────────────────────────────────────────────────────────────
+  function loadEntries() {
+    try {
+      const today = toDateString(new Date());
+      const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      return (all[today] || []).map(e => ({
+        ...e,
+        start: new Date(e.start),
+        end: new Date(e.end)
+      }));
+    } catch { return []; }
+  }
+
+  function saveEntry(start, end) {
+    const note = document.getElementById('noteInput').value.trim();
+    const durationMin = calcDuration(start, end);
+    if (durationMin <= 0) return;
+
+    const today = toDateString(new Date());
+    const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    if (!all[today]) all[today] = [];
+
+    all[today].push({
+      id: Date.now(),
+      start: start.toISOString(),
+      end: end.toISOString(),
+      durationMin,
+      note
+    });
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    renderAll();
+  }
+
+  function deleteEntry(id) {
+    const today = toDateString(new Date());
+    const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    all[today] = (all[today] || []).filter(e => e.id !== id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    renderAll();
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  function renderAll() {
+    const entries = loadEntries();
+    const list = document.getElementById('entryList');
+    const empty = document.getElementById('emptyHint');
+
+    // Remove old entry nodes (keep empty hint)
+    [...list.querySelectorAll('.entry')].forEach(el => el.remove());
+
+    if (entries.length === 0) {
+      empty.style.display = '';
+    } else {
+      empty.style.display = 'none';
+      entries.forEach(e => {
+        const el = document.createElement('div');
+        el.className = 'entry';
+        el.innerHTML = `
+          <span class="entry-time">${formatTime(new Date(e.start))} – ${formatTime(new Date(e.end))}</span>
+          <span class="entry-duration">${formatHours(e.durationMin)}</span>
+          <span class="entry-note">${escapeHtml(e.note || '—')}</span>
+          <button class="entry-delete" title="Löschen" onclick="deleteEntry(${e.id})">✕</button>
+        `;
+        list.appendChild(el);
+      });
+    }
+
+    // Total
+    const totalMin = entries.reduce((sum, e) => sum + e.durationMin, 0);
+    document.getElementById('totalDisplay').textContent = formatHours(totalMin);
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function formatDate(d) {
+    return d.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  function formatTime(d) {
+    return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function formatHours(minutes) {
+    return (minutes / 60).toFixed(2).replace('.', ',') + ' h';
+  }
+
+  function toDateString(d) {
+    return d.toISOString().slice(0, 10);
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+</script>
+</body>
+</html>
